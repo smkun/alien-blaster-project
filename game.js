@@ -1,3 +1,19 @@
+// Your web app's Firebase configuration
+const firebaseConfig = {
+    apiKey: "AIzaSyCInV65b8c-YusfGRIdOggE7IHrhOG_mNg",
+    authDomain: "alienblasterscores.firebaseapp.com",
+    databaseURL: "https://alienblasterscores-default-rtdb.firebaseio.com",
+    projectId: "alienblasterscores",
+    storageBucket: "alienblasterscores.firebasestorage.app",
+    messagingSenderId: "600199347056",
+    appId: "1:600199347056:web:1090795d8eec682938adb5",
+    measurementId: "G-9NDN9Q5VZ3",
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const database = firebase.database();
+
 // Declaration of global variables
 let soldier;
 let aliensContainer;
@@ -14,7 +30,6 @@ let currentWave = 1;
 let maxAliensPerWave = 20;
 let waveIncreaseFactor = 0.1;
 let isWaveInProgress = false;
-let highScores = [];
 
 // Initialization function
 function init() {
@@ -118,12 +133,28 @@ function checkForWaveCompletion() {
 // Update the high scores list
 function updateHighScoresList() {
     const highScoresList = document.getElementById("high-scores-list");
-    highScoresList.innerHTML = "";
+    highScoresList.innerHTML = "<li>Loading...</li>"; // Clear existing scores and show loading
 
-    highScores.forEach((score) => {
-        const li = document.createElement("li");
-        li.textContent = `${score.name} - ${score.score}`;
-        highScoresList.appendChild(li);
+    database.ref('highscores').orderByChild('score').limitToLast(5).once('value', (snapshot) => {
+        const scores = [];
+        snapshot.forEach((childSnapshot) => {
+            scores.push(childSnapshot.val());
+        });
+
+        // Sort scores in descending order
+        scores.sort((a, b) => b.score - a.score);
+        highScoresList.innerHTML = ""; // Clear loading message
+
+        if (scores.length === 0) {
+            highScoresList.innerHTML = "<li>No high scores yet!</li>";
+            return;
+        }
+
+        scores.forEach((score) => {
+            const li = document.createElement("li");
+            li.textContent = `${score.name} - ${score.score}`;
+            highScoresList.appendChild(li);
+        });
     });
 }
 
@@ -466,12 +497,40 @@ function submitHighScore(score) {
         return;
     }
 
-    highScores.push({ name: playerName, score: score });
-    highScores.sort((a, b) => b.score - a.score);
-    updateHighScoresList();
+    const newScore = {
+        name: playerName,
+        score: score
+    };
 
-    document.getElementById("game-over").innerHTML = "";
-    restartGame();
+    const highScoresRef = database.ref('highscores');
+    highScoresRef.push(newScore).then(() => {
+        // After pushing, let's clean up the scores
+        highScoresRef.orderByChild('score').once('value', (snapshot) => {
+            const scores = [];
+            snapshot.forEach((child) => {
+                scores.push({ key: child.key, ...child.val() });
+            });
+
+            if (scores.length > 5) {
+                scores.sort((a, b) => a.score - b.score); // sort ascending
+                const scoresToRemove = scores.slice(0, scores.length - 5);
+                const updates = {};
+                scoresToRemove.forEach((s) => {
+                    updates[s.key] = null;
+                });
+                highScoresRef.update(updates);
+            }
+        });
+
+        updateHighScoresList();
+        document.getElementById("game-over").innerHTML = "";
+        restartGame();
+    }).catch((error) => {
+        console.error("Error writing new high score to Firebase Database", error);
+        // still restart the game even if there is an error
+        document.getElementById("game-over").innerHTML = "";
+        restartGame();
+    });
 }
 
 // Restart the game
