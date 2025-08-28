@@ -12,7 +12,7 @@ Alien Blaster is an interactive web-based game where players must defend against
 -   Start and navigate through increasing waves of aliens.
 -   Use keyboard controls to move the soldier and fire weapons.
 -   Dynamic game elements like health and ammo power-ups.
--   High score tracking with local storage.
+-   Global high score leaderboard powered by Firebase.
 
 ## Game Controls
 
@@ -35,6 +35,14 @@ To run Alien Blaster locally, follow these steps:
     git clone https://github.com/your-username/alien-blaster.git
     ```
 2. Open the `index.html` file in your web browser to start the game.
+
+### Firebase Setup for High Scores
+This project uses Firebase Realtime Database for a global high score leaderboard. To run the game with this feature, you will need to set up your own Firebase project.
+
+1.  **Create a Firebase Project:** Go to the [Firebase Console](https://console.firebase.google.com/) and create a new project.
+2.  **Set up a Realtime Database:** In your new project, create a Realtime Database. For initial setup, you can start in "test mode".
+3.  **Get Your Firebase Config:** In your project settings, create a new web app to get your `firebaseConfig` object.
+4.  **Update `game.js`:** Open the `game.js` file and replace the placeholder `firebaseConfig` object at the top of the file with your own configuration.
 
 ## File Structure
 
